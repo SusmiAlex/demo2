@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Insertion Sort Visualizer</title>
+<style>
+:root{--bg:#f4f7fb;--panel:#fff;--ink:#172033;--muted:#667085;--blue:#3867e8;--blue2:#eaf0ff;--green:#16a36a;--greenbg:#e6f7ef;--orange:#e58b22;--orangebg:#fff2df;--red:#d94b54;--line:#e6eaf1;--shadow:0 12px 35px rgba(31,48,82,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:linear-gradient(120deg,#172b62,#3867e8);color:white;padding:28px 20px 34px}header .wrap,main{max-width:1050px;margin:auto}header h1{margin:0 0 5px;font-size:clamp(26px,4vw,36px)}header p{margin:0;color:#dce5ff}
+main{padding:24px 18px 50px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:var(--shadow)}
+.panel h2{font-size:18px;margin:0 0 14px}.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:18px}
+button,select,input{font:inherit}button{border:0;border-radius:10px;padding:10px 15px;background:var(--blue);color:#fff;font-weight:650;cursor:pointer;transition:.15s}button:hover{filter:brightness(.94);transform:translateY(-1px)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.secondary{background:#edf1f8;color:#26334c}button.outline{background:white;color:var(--blue);border:1px solid #cbd7ff}
+.control-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin-left:auto}.control-label input{width:120px}
+.array-area{min-height:220px;display:flex;align-items:flex-end;justify-content:center;gap:clamp(5px,1.5vw,13px);padding:18px 8px 4px;border-bottom:2px solid var(--line);overflow-x:auto}
+.bar-wrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:36px;flex:1;max-width:88px;height:190px}
+.bar{width:min(100%,66px);border-radius:9px 9px 3px 3px;background:#b8c7e8;display:flex;align-items:flex-start;justify-content:center;padding-top:7px;color:#20345f;font-weight:750;transition:height .25s,background .2s;position:relative}
+.bar.sorted{background:#63c69b;color:#104d35}.bar.key{background:#f4b75f;color:#663a00}.bar.compare{background:#e58b83;color:#651e1e}.bar.moving{background:#9c8be8;color:#2d205f}
+.index{font-size:12px;color:#98a2b3;margin-top:7px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.status{background:#f7f9fd;border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-top:17px;min-height:54px}.status strong{color:var(--blue)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.metric{background:#f8faff;border:1px solid var(--line);border-radius:12px;padding:11px 13px}.metric small{display:block;color:var(--muted)}.metric b{font-size:20px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:18px}.lower .panel{margin:0}.steps{padding-left:20px;margin:0;color:var(--muted)}.steps li{margin:7px 0}.steps li.active{color:var(--blue);font-weight:700}
+pre{background:#111b2e;color:#e4ecff;border-radius:12px;padding:15px;overflow:auto;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;margin:0}.code-key{color:#f2bc72}
+input[type=text]{min-width:180px;max-width:100%;padding:10px 12px;border:1px solid #d5dce8;border-radius:10px}
+.note{color:var(--muted);font-size:13px;margin:10px 0 0}
+@media(max-width:700px){.lower{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(3,1fr)}.panel{padding:16px}.control-label{margin-left:0;width:100%}.array-area{justify-content:flex-start}.bar-wrap{min-width:34px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Insertion Sort Visualizer</h1><p>See how an array becomes sorted, one element at a time.</p></div></header>
+<main>
+<section class="panel">
+<h2>Try it yourself</h2>
+<div class="toolbar">
+<button id="playBtn">▶ Play</button><button class="secondary" id="stepBtn">Step forward</button><button class="secondary" id="backBtn">Step back</button><button class="secondary" id="resetBtn">↺ Reset</button><button class="outline" id="shuffleBtn">Shuffle</button>
+<label class="control-label">Speed <input id="speed" type="range" min="1" max="10" value="5"><span id="speedText">5</span></label>
+</div>
+<div class="toolbar">
+<input id="customArray" type="text" value="7, 3, 8, 2, 6, 4, 5" aria-label="Array values" placeholder="Example: 7, 3, 8, 2">
+<button class="secondary" id="applyBtn">Use this array</button>
+<button class="secondary" id="sampleBtn">Use sample</button>
+</div>
+<div class="array-area" id="bars" aria-label="Array visualization"></div>
+<div class="legend">
+<span><i class="dot" style="background:#63c69b"></i>Sorted portion</span>
+<span><i class="dot" style="background:#f4b75f"></i>Current key</span>
+<span><i class="dot" style="background:#e58b83"></i>Being compared</span>
+<span><i class="dot" style="background:#9c8be8"></i>Shifted element</span>
+</div>
+<div class="status" id="status" aria-live="polite">Press <strong>Play</strong> or <strong>Step forward</strong> to begin.</div>
+<div class="metrics">
+<div class="metric"><small>Comparisons</small><b id="comparisons">0</b></div>
+<div class="metric"><small>Shifts</small><b id="shifts">0</b></div>
+<div class="metric"><small>Current step</small><b id="stepCount">0 / 0</b></div>
+</div>
+<p class="note">Enter 2–12 whole numbers, separated by commas. Values from 1 to 99 work best for the display.</p>
+</section>
+<div class="lower">
+<section class="panel"><h2>How insertion sort works</h2>
+<ol class="steps" id="stepsList">
+<li>Start with the first element as a sorted portion.</li>
+<li>Pick the next element. This is the <b>key</b>.</li>
+<li>Compare the key with elements to its left.</li>
+<li>Shift every larger element one position to the right.</li>
+<li>Insert the key into the empty position. Repeat.</li>
+</ol>
+</section>
+<section class="panel"><h2>Python-like pseudocode</h2>
+<pre><span class="code-key">for</span> i = 1 to n - 1:
+    key = A[i]
+    j = i - 1
+
+    <span class="code-key">while</span> j >= 0 and A[j] > key:
+        A[j + 1] = A[j]
+        j = j - 1
+
+    A[j + 1] = key</pre>
+<p class="note">Time complexity: best case O(n), average and worst case O(n²). Space complexity: O(1).</p>
+</section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const sample = [7,3,8,2,6,4,5];
+let original = [...sample], trace = [], cursor = 0, timer = null;
+let comparisons = 0, shifts = 0;
+
+function buildTrace(input){
+  const a=[...input], events=[];
+  events.push({a:[...a], sorted:1, key:null, compare:null, moving:null, msg:"Start: the first element is considered sorted." , c:0,s:0,phase:0});
+  let c=0,s=0;
+  for(let i=1;i<a.length;i++){
+    const key=a[i]; let j=i-1;
+    events.push({a:[...a],sorted:i,key:i,compare:null,moving:null,msg:`Choose ${key} as the key. Insert it into the sorted portion on its left.`,c,s,phase:1});
+    while(j>=0){
+      c++;
+      events.push({a:[...a],sorted:i,key:i,compare:j,moving:null,msg:`Compare key ${key} with ${a[j]}. ${a[j]>key?`${a[j]} is larger, so it must move right.`:`${a[j]} is not larger, so the key can be inserted after it.`}`,c,s,phase:2});
+      if(a[j]>key){a[j+1]=a[j];s++;events.push({a:[...a],sorted:i,key:null,compare:null,moving:j+1,msg:`Shift ${a[j+1]} one position to the right.`,c,s,phase:3});j--;}
+      else break;
+    }
+    a[j+1]=key;
+    events.push({a:[...a],sorted:i+1,key:j+1,compare:null,moving:null,msg:`Place key ${key} at index ${j+1}. The sorted portion now contains ${i+1} elements.`,c,s,phase:4});
+  }
+  events.push({a:[...a],sorted:a.length,key:null,compare:null,moving:null,msg:"Finished! The entire array is sorted in ascending order.",c,s,phase:5});
+  return events;
+}
+function stop(){if(timer){clearInterval(timer);timer=null;} $('playBtn').textContent='▶ Play';}
+function render(){
+  const e=trace[cursor]; if(!e)return;
+  $('bars').innerHTML='';
+  const max=Math.max(...original,1);
+  e.a.forEach((v,i)=>{
+    const wrap=document.createElement('div');wrap.className='bar-wrap';
+    const bar=document.createElement('div');bar.className='bar';
+    if(i<e.sorted)bar.classList.add('sorted');
+    if(e.key===i)bar.classList.add('key');
+    if(e.compare===i)bar.classList.add('compare');
+    if(e.moving===i)bar.classList.add('moving');
+    bar.style.height=(35+(v/max)*130)+'px';bar.textContent=v;
+    const index=document.createElement('span');index.className='index';index.textContent=i;
+    wrap.append(bar,index);$('bars').append(wrap);
+  });
+  $('status').innerHTML=e.msg;
+  $('comparisons').textContent=e.c;$('shifts').textContent=e.s;
+  $('stepCount').textContent=`${cursor} / ${trace.length-1}`;
+  $('backBtn').disabled=cursor===0;$('stepBtn').disabled=cursor===trace.length-1;
+  $('stepsList').querySelectorAll('li').forEach((li,i)=>li.classList.toggle('active',i===Math.min(4,Math.max(0,e.phase-1))));
+  if(cursor===trace.length-1)stop();
+}
+function reset(){stop();cursor=0;trace=buildTrace(original);render();}
+function next(){if(cursor<trace.length-1){cursor++;render();}else stop();}
+function play(){if(timer){stop();return;}if(cursor===trace.length-1)cursor=0;$('playBtn').textContent='❚❚ Pause';timer=setInterval(next,1200-($('speed').value-1)*105);}
+$('playBtn').addEventListener('click',play);
+$('stepBtn').addEventListener('click',()=>{stop();next();});
+$('backBtn').addEventListener('click',()=>{stop();cursor=Math.max(0,cursor-1);render();});
+$('resetBtn').addEventListener('click',reset);
+$('shuffleBtn').addEventListener('click',()=>{stop();original=Array.from({length:7},()=>Math.floor(Math.random()*9)+1);$('customArray').value=original.join(', ');reset();});
+$('sampleBtn').addEventListener('click',()=>{original=[...sample];$('customArray').value=sample.join(', ');reset();});
+$('applyBtn').addEventListener('click',()=>{
+ const values=$('customArray').value.split(',').map(x=>x.trim()).filter(Boolean).map(Number);
+ if(values.length<2||values.length>12||values.some(x=>!Number.isInteger(x)||x<1||x>99)){alert('Please enter 2–12 whole numbers between 1 and 99, separated by commas.');return;}
+ original=values;reset();
+});
+$('speed').addEventListener('input',()=>{$('speedText').textContent=$('speed').value;if(timer){stop();play();}});
+reset();
+</script>
+</body>
+</html>
